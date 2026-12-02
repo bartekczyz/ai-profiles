@@ -259,6 +259,19 @@ pub fn install_vendor_update() -> AppResult<()> {
     crate::vendor_update::install_now()
 }
 
+/// Quit profile `id`'s desktop app and open it again, which rebuilds its
+/// wrapper from a newer stock Claude on the way.
+#[tauri::command(async)]
+pub fn restart_profile_for_update(app: tauri::AppHandle, id: String) -> AppResult<LaunchResult> {
+    let all = profiles::load()?;
+    let profile = all
+        .iter()
+        .find(|candidate| candidate.id == id)
+        .ok_or_else(|| AppError::NotFound(format!("profile {id} not found")))?;
+    crate::vendor_update::quit_profile_for_update(profile)?;
+    open_profile_in_app(app, id)
+}
+
 #[tauri::command]
 pub fn profile_paths(id: String) -> AppResult<ProfilePaths> {
     profiles::paths(&id)

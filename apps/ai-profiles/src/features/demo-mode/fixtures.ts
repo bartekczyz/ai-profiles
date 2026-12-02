@@ -574,6 +574,10 @@ export const demoHandlers: Record<string, DemoHandler> = {
   open_default_gui: () => undefined,
   vendor_update_status: (): VendorUpdateStatus => ({ state: 'idle', version: null, profileIds: [] }),
   install_vendor_update: () => undefined,
+  restart_profile_for_update: (state, { id }: { id: string }): LaunchResult => ({
+    profile: touch(state, id),
+    wrapperBypass: null,
+  }),
   profile_paths: (state, { id }: { id: string }): ProfilePaths => paths(state, id),
   profile_account: (_state, { id }: { id: string }): AccountStatus => entries[id]?.account ?? { status: 'signedOut' },
   custom_icon: (): ArrayBuffer => new ArrayBuffer(0),

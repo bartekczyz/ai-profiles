@@ -4,7 +4,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { installVendorUpdate, vendorUpdateStatus } from '@/lib/commands'
+import { installVendorUpdate, restartProfileForUpdate, vendorUpdateStatus } from '@/lib/commands'
 import { renderWithQuery } from '@/test/render-with-query'
 
 import { ProfileDetailVendorUpdate } from './profile-detail-vendor-update'
@@ -13,6 +13,7 @@ vi.mock('@/lib/commands', async () => ({
   ...(await vi.importActual<typeof import('@/lib/commands')>('@/lib/commands')),
   vendorUpdateStatus: vi.fn(),
   installVendorUpdate: vi.fn(async () => {}),
+  restartProfileForUpdate: vi.fn(async () => ({ profile: {}, wrapperBypass: null })),
 }))
 
 function answer(status: VendorUpdateStatus): void {
@@ -55,11 +56,26 @@ describe('ProfileDetailVendorUpdate', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('names the installed version once the stock Claude is ahead', async () => {
+  it('names the installed version and restarts this profile on click once the stock Claude is ahead', async () => {
     answer({ state: 'done', version: '18.19841.1', profileIds: ['p1'] })
     renderWithQuery(<ProfileDetailVendorUpdate profileId="p1" onError={vi.fn()} />)
 
     await screen.findByText(/18\.19841\.1/)
+    await userEvent.click(screen.getByRole('button', { name: 'Restart to update' }))
+
+    await waitFor(() => expect(restartProfileForUpdate).toHaveBeenCalledWith('p1'))
+    expect(installVendorUpdate).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed restart through onError', async () => {
+    answer({ state: 'done', version: '18.19841.1', profileIds: ['p1'] })
+    vi.mocked(restartProfileForUpdate).mockRejectedValueOnce('Work didn’t quit')
+    const onError = vi.fn()
+    renderWithQuery(<ProfileDetailVendorUpdate profileId="p1" onError={onError} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Restart to update' }))
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith('Work didn’t quit'))
   })
 
   it('renders nothing for a profile the status is not about', async () => {

@@ -107,6 +107,10 @@ export function installVendorUpdate(): Promise<void> {
   return invoke('install_vendor_update')
 }
 
+export function restartProfileForUpdate(id: string): Promise<LaunchResult> {
+  return invoke<LaunchResult>('restart_profile_for_update', { id })
+}
+
 export function profilePaths(id: string): Promise<ProfilePaths> {
   return invoke<ProfilePaths>('profile_paths', { id })
 }

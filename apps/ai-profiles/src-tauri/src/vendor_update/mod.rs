@@ -224,14 +224,51 @@ fn stock_executable(stock: &ResolvedGuiApp) -> PathBuf {
         .join(stock.macos_exec)
 }
 
-/// SIGTERM every stock-app main process, which quits it as the Quit menu item
-/// does, and wait up to [`QUIT_TIMEOUT`] for them to be gone.
+/// SIGTERM every stock-app main process and wait for them to be gone.
 fn quit_stock(stock: &ResolvedGuiApp) -> AppResult<()> {
     let executable = stock_executable(stock);
+    quit_all("Claude", || {
+        Ok(signal::stock_pids(&process_list()?, &executable))
+    })
+}
+
+/// Quit `profile`'s running wrapper, if any, so its next launch rebuilds it
+/// from the stock version. Then the status stops naming it.
+pub fn quit_profile_for_update(profile: &Profile) -> AppResult<()> {
+    quit_all(&profile.name, || {
+        Ok(running_wrapper(profile)?.into_iter().collect())
+    })?;
+    forget(&profile.id);
+    Ok(())
+}
+
+/// Drop `profile_id` from a `Done` status, which goes `Idle` once it names no
+/// profile.
+fn forget(profile_id: &str) {
+    let current = status();
+    if current.state != State::Done {
+        return;
+    }
+    let rest: Vec<String> = current
+        .profile_ids
+        .into_iter()
+        .filter(|id| id != profile_id)
+        .collect();
+    if rest.is_empty() {
+        set(State::Idle, None, Vec::new());
+    } else {
+        set(State::Done, current.version, rest);
+    }
+}
+
+/// SIGTERM every process `pids` lists, which quits an app as its Quit menu item
+/// does, and wait up to [`QUIT_TIMEOUT`] for them to be gone. `label` names
+/// the app in the error when one won't quit.
+fn quit_all(label: &str, pids: impl Fn() -> AppResult<Vec<i32>>) -> AppResult<()> {
     let deadline = Instant::now() + QUIT_TIMEOUT;
     let mut asked = HashSet::new();
     loop {
-        let pids = signal::stock_pids(&process_list()?, &executable);
+        let pids = pids()?;
         if pids.is_empty() {
             return Ok(());
         }
@@ -243,7 +280,7 @@ fn quit_stock(stock: &ResolvedGuiApp) -> AppResult<()> {
             }
         }
         if Instant::now() >= deadline {
-            return Err(AppError::Validation("Claude didn't quit".into()));
+            return Err(AppError::Validation(format!("{label} didn't quit")));
         }
         thread::sleep(Duration::from_millis(250));
     }
@@ -344,6 +381,31 @@ mod tests {
         Attempts::load().record("p", 42);
 
         assert_eq!(Attempts::load().get("p"), Some(42));
+    }
+
+    #[test]
+    fn a_reopened_profile_leaves_the_done_status_which_goes_idle_once_empty() {
+        set(
+            State::Done,
+            Some("18.1".into()),
+            vec!["a".into(), "b".into()],
+        );
+
+        forget("a");
+        assert_eq!(status().profile_ids, vec!["b".to_owned()]);
+        assert_eq!(status().state, State::Done);
+
+        forget("b");
+        assert_eq!(status().state, State::Idle);
+
+        set(State::Failed, None, vec!["c".into()]);
+        forget("c");
+        assert_eq!(
+            status().state,
+            State::Failed,
+            "only Done is about reopening"
+        );
+        set(State::Idle, None, Vec::new());
     }
 
     #[test]

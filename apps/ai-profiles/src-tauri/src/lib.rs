@@ -137,6 +137,7 @@ pub fn run() {
             commands::open_default_gui,
             commands::vendor_update_status,
             commands::install_vendor_update,
+            commands::restart_profile_for_update,
             commands::profile_paths,
             commands::profile_account,
             commands::detect_existing_install,

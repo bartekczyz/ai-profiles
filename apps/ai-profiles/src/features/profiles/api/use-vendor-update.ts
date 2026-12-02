@@ -2,7 +2,7 @@ import type { VendorUpdateStatus } from '@/lib/types'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { installVendorUpdate, vendorUpdateStatus } from '@/lib/commands'
+import { installVendorUpdate, restartProfileForUpdate, vendorUpdateStatus } from '@/lib/commands'
 import { queryKeys } from '@/lib/query/keys'
 
 const runningPollMs = 5_000
@@ -29,8 +29,23 @@ export function useInstallVendorUpdate() {
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.vendorUpdate })
   return useMutation({
-    mutationFn: installVendorUpdate,
+    mutationFn: () => installVendorUpdate(),
     onMutate: refresh,
     onSettled: refresh,
+  })
+}
+
+/**
+ * Quit a Dock-icon profile and open it again, which brings it up to the
+ * installed Claude. Its last-used time changes, so the list is re-read too.
+ */
+export function useRestartProfileForUpdate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (profileId: string) => restartProfileForUpdate(profileId),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vendorUpdate })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profiles.all, exact: true })
+    },
   })
 }
