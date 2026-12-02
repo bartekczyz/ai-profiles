@@ -25,6 +25,7 @@ mod slug;
 #[cfg(test)]
 mod test_support;
 mod usage;
+mod vendor_update;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::Emitter;
@@ -67,6 +68,10 @@ pub fn run() {
                     }
                 }
             });
+
+            // Install the Claude updates Dock-icon profiles find but can't
+            // install themselves, for as long as the app runs.
+            vendor_update::start_poller();
 
             // Build the macOS app menu manually so we can swap the default
             // About panel for a frontend-driven dialog. Everything else here
@@ -130,6 +135,8 @@ pub fn run() {
             commands::touch_profile_last_used,
             commands::open_in_finder,
             commands::open_default_gui,
+            commands::vendor_update_status,
+            commands::install_vendor_update,
             commands::profile_paths,
             commands::profile_account,
             commands::detect_existing_install,

@@ -262,7 +262,7 @@ pub fn open_new_instance(
 /// Claude Code session's variables when ai-profiles runs inside one. Every app
 /// ai-profiles starts is started through this, so no launch can leave them in.
 /// A profile's own config home is set on the command afterwards, and wins.
-fn open_command() -> Command {
+pub(crate) fn open_command() -> Command {
     let mut command = Command::new("open");
     for key in crate::inherited_env::current() {
         command.env_remove(key);
