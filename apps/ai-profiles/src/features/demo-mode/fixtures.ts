@@ -31,6 +31,7 @@ import type {
   Surfaces,
   ThemeMode,
   UsageWindow,
+  VendorUpdateStatus,
 } from '@/lib/types'
 
 import { format } from 'date-fns'
@@ -571,6 +572,8 @@ export const demoHandlers: Record<string, DemoHandler> = {
   touch_profile_last_used: (state, { id }: { id: string }): Profile => touch(state, id),
   open_in_finder: () => undefined,
   open_default_gui: () => undefined,
+  vendor_update_status: (): VendorUpdateStatus => ({ state: 'idle', version: null, profileIds: [] }),
+  install_vendor_update: () => undefined,
   profile_paths: (state, { id }: { id: string }): ProfilePaths => paths(state, id),
   profile_account: (_state, { id }: { id: string }): AccountStatus => entries[id]?.account ?? { status: 'signedOut' },
   custom_icon: (): ArrayBuffer => new ArrayBuffer(0),

@@ -650,3 +650,23 @@ export type RepairReport = {
  * Dev only: a theme the Developer menu can put the window in, for screenshots.
  */
 export type DevTheme = 'light' | 'dark'
+
+/**
+ * Where installing a Claude update for the Dock-icon profiles stands; mirrors
+ * `vendor_update::VendorUpdateStatus`.
+ */
+export type VendorUpdateStatus = {
+  /**
+   * `waiting`: an update is pending but the stock Claude runs. `done`: the
+   * stock Claude is newer than these profiles, and reopening them catches up.
+   */
+  state: 'idle' | 'waiting' | 'running' | 'done' | 'failed'
+  /**
+   * The stock version, for `done`.
+   */
+  version: string | null
+  /**
+   * The profiles the state is about.
+   */
+  profileIds: Array<string>
+}

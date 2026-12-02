@@ -25,6 +25,8 @@ export const queryKeys = {
   profileApiCost: (id: string, period: Period) => ['profile-api-cost', id, period] as const,
   profileApiCostBetween: (id: string, from: string, to: string) => ['profile-api-cost', id, from, to] as const,
   dependencies: ['dependencies'] as const,
+  // Outside the `profiles` subtree: one status covers every Dock-icon profile.
+  vendorUpdate: ['vendor-update'] as const,
   migration: {
     existing: ['migration', 'existing'] as const,
     sizes: ['migration', 'sizes'] as const,

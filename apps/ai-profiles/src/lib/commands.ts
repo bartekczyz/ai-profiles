@@ -28,6 +28,7 @@ import type {
   Shell,
   Surface,
   Surfaces,
+  VendorUpdateStatus,
 } from './types'
 
 import { invoke as backendInvoke } from '@tauri-apps/api/core'
@@ -96,6 +97,14 @@ export function openInFinder(path: string): Promise<void> {
 
 export function openDefaultGui(app: AppId, dataDir: string): Promise<void> {
   return invoke('open_default_gui', { app, dataDir })
+}
+
+export function vendorUpdateStatus(): Promise<VendorUpdateStatus> {
+  return invoke<VendorUpdateStatus>('vendor_update_status')
+}
+
+export function installVendorUpdate(): Promise<void> {
+  return invoke('install_vendor_update')
 }
 
 export function profilePaths(id: string): Promise<ProfilePaths> {

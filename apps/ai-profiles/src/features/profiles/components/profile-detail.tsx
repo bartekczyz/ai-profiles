@@ -21,6 +21,7 @@ import { ProfileDetailLaunchRow } from './profile-detail-launch-row'
 import { ProfileDetailOverflowMenu, ProfileDetailOverflowMenuFallback } from './profile-detail-overflow-menu'
 import { ProfileDetailSurfacesPanel } from './profile-detail-surfaces-panel'
 import { ProfileDetailUsageCard } from './profile-detail-usage-card'
+import { ProfileDetailVendorUpdate } from './profile-detail-vendor-update'
 import { useGuiLaunch } from './use-gui-launch'
 
 type Props = {
@@ -119,6 +120,10 @@ export function ProfileDetail({ profile, shortcutsEnabled, onEdit, onDelete }: P
           </Suspense>
         }
       />
+
+      {profile.app === 'claude' && profile.distinctDockIcon ? (
+        <ProfileDetailVendorUpdate profileId={profile.id} onError={setActionError} />
+      ) : null}
 
       {actionError ? (
         <p role="alert" className="mb-4 text-meta text-red">
