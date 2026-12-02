@@ -44,6 +44,7 @@ vi.mock('@/lib/commands', async () => {
     openProfileInApp: vi.fn(async () => {}),
     copyToClipboard: vi.fn(async () => {}),
     touchProfileLastUsed: vi.fn(async () => {}),
+    vendorUpdateStatus: vi.fn(async () => ({ state: 'idle', version: null, profileIds: [] })),
     getProfileUsage: vi.fn(async () => ({
       quota: {
         primary: { utilization: 10, resetsAt: null },

@@ -246,6 +246,32 @@ pub fn open_default_gui(handle: tauri::AppHandle, app: AppKind, data_dir: String
     })
 }
 
+/// Where installing a Claude update for the Dock-icon profiles stands.
+#[tauri::command]
+pub fn vendor_update_status() -> crate::vendor_update::VendorUpdateStatus {
+    crate::vendor_update::status()
+}
+
+/// Quit the stock Claude and install the update a Dock-icon profile found.
+/// Off the main thread: it takes up to a few minutes.
+#[tauri::command(async)]
+pub fn install_vendor_update() -> AppResult<()> {
+    crate::vendor_update::install_now()
+}
+
+/// Quit profile `id`'s desktop app and open it again, which rebuilds its
+/// wrapper from a newer stock Claude on the way.
+#[tauri::command(async)]
+pub fn restart_profile_for_update(app: tauri::AppHandle, id: String) -> AppResult<LaunchResult> {
+    let all = profiles::load()?;
+    let profile = all
+        .iter()
+        .find(|candidate| candidate.id == id)
+        .ok_or_else(|| AppError::NotFound(format!("profile {id} not found")))?;
+    crate::vendor_update::quit_profile_for_update(profile)?;
+    open_profile_in_app(app, id)
+}
+
 #[tauri::command]
 pub fn profile_paths(id: String) -> AppResult<ProfilePaths> {
     profiles::paths(&id)
