@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.2](https://github.com/bartekczyz/ai-profiles/compare/v1.8.1...v1.8.2) (2026-12-09)
+
+
+### Fixed
+
+* **profiles:** install the Claude updates a Dock-icon profile can't install itself ([#100](https://github.com/bartekczyz/ai-profiles/issues/100)) ([b04218d](https://github.com/bartekczyz/ai-profiles/commit/b04218dafc95b6c3ac0f51e57bb726bfb045c2cf))
+
 ## [1.8.1](https://github.com/bartekczyz/ai-profiles/compare/v1.8.0...v1.8.1) (2026-11-18)
 
 
