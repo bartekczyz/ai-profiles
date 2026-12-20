@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/bartekczyz/ai-profiles/compare/v1.8.2...v1.9.0) (2026-12-20)
+
+
+### Added
+
+* **usage:** show an even-pace marker on the Claude 5-hour meter ([#108](https://github.com/bartekczyz/ai-profiles/issues/108)) ([35608b3](https://github.com/bartekczyz/ai-profiles/commit/35608b3883bba8a44842ab6d162bcf7b0a030613))
+
+
+### Fixed
+
+* **usage:** keep the "resets in" label counting down ([#105](https://github.com/bartekczyz/ai-profiles/issues/105)) ([7b0c00d](https://github.com/bartekczyz/ai-profiles/commit/7b0c00d31be88f14290c34fa1eda3e1e1a9ea3a0)), closes [#104](https://github.com/bartekczyz/ai-profiles/issues/104)
+* **usage:** let Refresh fetch fresh quota instead of a 5-minute cached copy ([#107](https://github.com/bartekczyz/ai-profiles/issues/107)) ([295205e](https://github.com/bartekczyz/ai-profiles/commit/295205e57099d86cc2822d10005c4fe7fe29955f))
+
 ## [1.8.2](https://github.com/bartekczyz/ai-profiles/compare/v1.8.1...v1.8.2) (2026-12-09)
 
 
