@@ -175,15 +175,28 @@ function UsageCardInner({ app, profileId, cliCommand }: { app: AppId; profileId:
   )
 }
 
-function RefreshCountdown({ isFetching, dataUpdatedAt }: { isFetching: boolean; dataUpdatedAt: number | undefined }) {
-  // Force re-render every 5s so the countdown ticks down without us
-  // wiring an explicit timer per second. 5s is plenty since the label
-  // resolution is minutes for most of the window.
-  const [, setTick] = useState(0)
+/**
+ * Current time, re-read every `intervalMs`. Labels relative to now ("resets
+ * in 1h 47m") must read the clock through this rather than `Date.now()` in
+ * render: the compiler memoizes components on their props, so a bare
+ * `Date.now()` stays frozen at whatever time the props last changed.
+ */
+function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    const id = setInterval(() => setTick((value) => value + 1), 5_000)
+    const id = setInterval(() => setNow(Date.now()), intervalMs)
     return () => clearInterval(id)
-  }, [])
+  }, [intervalMs])
+  return now
+}
+
+// Relative reset labels resolve to minutes; a quarter-minute tick keeps them
+// at most 15s behind the clock.
+const relativeTimeTickMs = 15_000
+
+function RefreshCountdown({ isFetching, dataUpdatedAt }: { isFetching: boolean; dataUpdatedAt: number | undefined }) {
+  // 5s is plenty since the label resolution is minutes for most of the window.
+  const now = useNow(5_000)
 
   if (isFetching) {
     return <span className="font-mono text-mono text-muted-strong">refreshing…</span>
@@ -194,11 +207,11 @@ function RefreshCountdown({ isFetching, dataUpdatedAt }: { isFetching: boolean; 
   // Fresh data shows a countdown to the next auto-refresh; data older than the
   // refresh interval (e.g. a snapshot restored from a previous session) shows
   // its age instead, so the staleness is visible at a glance.
-  const ageMs = Date.now() - dataUpdatedAt
+  const ageMs = now - dataUpdatedAt
   if (ageMs >= refetchIntervalMs) {
     return <span className="font-mono text-mono text-muted-strong">updated {formatUpdatedAgo(ageMs)}</span>
   }
-  const label = formatRefreshIn(dataUpdatedAt + refetchIntervalMs - Date.now())
+  const label = formatRefreshIn(dataUpdatedAt + refetchIntervalMs - now)
   if (!label) {
     return null
   }
@@ -379,9 +392,10 @@ export function quotaErrorMessage(
 }
 
 function CreditExpiry({ expiresAt }: { expiresAt: number | null }) {
+  const now = useNow(relativeTimeTickMs)
   if (expiresAt == null) return <>Expiry unavailable</>
   const date = new Date(expiresAt * 1000)
-  const deltaMs = date.getTime() - Date.now()
+  const deltaMs = date.getTime() - now
   return (
     <PortalTooltip label={format(date, 'EEE d MMM yyyy, HH:mm')}>
       <span>{deltaMs <= 0 ? 'expired' : formatResetRelative(deltaMs, 'expires')}</span>
@@ -858,12 +872,13 @@ function Meter({
   trailing?: ReactNode
 }) {
   const display = useContext(UsageDisplayContext)
+  const now = useNow(relativeTimeTickMs)
   const usedPercent = usedPercentFromUtilization(meterWindow?.utilization ?? null)
   const percent = displayPercent(usedPercent, display)
   const fillPercent = meterFillPercent(percent)
   const barClass = meterToneBarClass[meterTone(usedPercent)]
-  const resetLabel = formatReset(meterWindow?.resetsAt ?? null)
-  const pacePercent = computePacePercent(meterWindow?.resetsAt ?? null, paceWindowMins)
+  const resetLabel = formatReset(meterWindow?.resetsAt ?? null, now)
+  const pacePercent = computePacePercent(meterWindow?.resetsAt ?? null, paceWindowMins, now)
 
   return (
     <div className={meterGridClass}>
@@ -916,7 +931,11 @@ function PaceMarker({ percent, remaining = false }: { percent: number; remaining
 
 // Pace uses elapsed time within the actual quota window, independently of
 // the weekly day separators. Missing or invalid timing cannot imply a pace.
-function computePacePercent(resetsAt: string | null, durationMins: number | null | undefined): number | null {
+function computePacePercent(
+  resetsAt: string | null,
+  durationMins: number | null | undefined,
+  now: number,
+): number | null {
   if (!resetsAt || durationMins == null || !Number.isFinite(durationMins) || durationMins <= 0) {
     return null
   }
@@ -926,7 +945,7 @@ function computePacePercent(resetsAt: string | null, durationMins: number | null
   }
   const windowMs = durationMins * 60 * 1000
   if (!Number.isFinite(windowMs)) return null
-  const timeRemaining = resetTime - Date.now()
+  const timeRemaining = resetTime - now
   if (timeRemaining <= 0) {
     return 100
   }
@@ -943,7 +962,7 @@ type ResetLabel = {
   absolute: string
 }
 
-function formatReset(resetsAt: string | null): ResetLabel | null {
+function formatReset(resetsAt: string | null, now: number): ResetLabel | null {
   if (!resetsAt) {
     return null
   }
@@ -952,7 +971,7 @@ function formatReset(resetsAt: string | null): ResetLabel | null {
     return null
   }
   return {
-    relative: formatResetRelative(date.getTime() - Date.now()),
+    relative: formatResetRelative(date.getTime() - now),
     absolute: format(date, 'EEE d MMM, HH:mm'),
   }
 }
