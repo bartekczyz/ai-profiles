@@ -15,11 +15,12 @@ use crate::usage::{QuotaError, QuotaUsage, Spend, Window};
 const USAGE_URL: &str = "https://api.anthropic.com/api/oauth/usage";
 const BETA_HEADER: &str = "oauth-2025-04-20";
 const REQUEST_TIMEOUT_SECS: u64 = 8;
-/// How long a successful usage response is reused. The numbers move slowly
-/// and the endpoint's rate-limit budget is small, so caching for a few
-/// minutes collapses the frontend's per-mount + 5-min-poll refetches (one
-/// query per profile) into roughly one upstream call per token per window.
-const QUOTA_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
+/// How long a successful usage response is reused. Long enough to collapse
+/// bursts (profiles sharing a token, flipping between profile pages) into
+/// one upstream call; short enough that the card's Refresh button actually
+/// refreshes. Longer, a click inside the window got the cached copy while
+/// the card restarted its "refresh in" countdown.
+const QUOTA_CACHE_TTL: Duration = Duration::from_secs(30);
 /// Cooldown applied to a 429 that carries no usable `Retry-After`.
 const DEFAULT_RATE_LIMIT_COOLDOWN: Duration = Duration::from_secs(60);
 /// Upper bound on an honoured `Retry-After`. This endpoint hands out up to
@@ -150,8 +151,8 @@ async fn fetch_quota(
 /// for [`QUOTA_CACHE_TTL`]; a `429` is negatively cached for its
 /// `Retry-After` window. The frontend refetches usage on every mount and
 /// every 5 minutes, per profile — without this, that floods a tiny
-/// rate-limit budget. With it, each token makes at most one upstream call
-/// per window, and during a cooldown we serve the rate-limited state from
+/// rate-limit budget. With it, a burst of requests for one token makes one
+/// upstream call, and during a cooldown we serve the rate-limited state from
 /// cache instead of re-poking (and re-tripping) the endpoint.
 ///
 /// An access token past its stored expiry is reported as `Unauthorized`

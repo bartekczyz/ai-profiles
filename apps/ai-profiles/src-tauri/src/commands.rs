@@ -576,7 +576,7 @@ pub fn get_app_metadata() -> AppMetadata {
 /// would never see the previous "tried at" timestamp.
 static CLAUDE_REFRESHER: OnceLock<usage::refresh::ClaudeCliRefresher> = OnceLock::new();
 /// One shared usage cache across all `get_profile_usage` invocations so the
-/// 5-minute success cache and the 429 back-off survive between calls. A new
+/// success cache and the 429 back-off survive between calls. A new
 /// instance per command would defeat both.
 static CLAUDE_QUOTA_CACHE: OnceLock<ClaudeQuotaCache> = OnceLock::new();
 /// One shared dead-credential registry across all `get_profile_usage`
