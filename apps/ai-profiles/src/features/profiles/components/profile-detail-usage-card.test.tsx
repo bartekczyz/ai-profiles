@@ -19,6 +19,7 @@ import {
   meterFillPercent,
   meterTone,
   ProfileDetailUsageCard,
+  paceMarkerLabel,
   quotaErrorMessage,
   toggleUsageDisplay,
   usedPercentFromUtilization,
@@ -731,14 +732,14 @@ describe('quota pace windows', () => {
   }
 
   it.each([
-    [43200, '2026-09-27T00:00:00Z', 13.333333, 1],
-    [10080, '2026-09-04T12:00:00Z', 50, 7],
-    [300, '2026-09-01T02:30:00Z', 50, 1],
-    [43200, '2026-08-31T00:00:00Z', 100, 1],
-    [43200, '2026-10-02T00:00:00Z', 0, 1],
-  ])('uses duration %s for pace, independently of weekly separators', (duration, reset, expected, barChildren) => {
+    [43200, '2026-09-27T00:00:00Z', 13.333333, 1, 'Even daily pace'],
+    [10080, '2026-09-04T12:00:00Z', 50, 7, 'Even daily pace'],
+    [300, '2026-09-01T02:30:00Z', 50, 1, 'Even pace'],
+    [43200, '2026-08-31T00:00:00Z', 100, 1, 'Even daily pace'],
+    [43200, '2026-10-02T00:00:00Z', 0, 1, 'Even daily pace'],
+  ])('uses duration %s for pace, independently of weekly separators', (duration, reset, expected, barChildren, name) => {
     renderCodex(duration, reset)
-    const marker = screen.getByRole('img', { name: `Even daily pace · ${Math.round(expected)}%` })
+    const marker = screen.getByRole('img', { name: `${name} · ${Math.round(expected)}%` })
     const left = marker.style.left
     expect(Number(left.match(/calc\(([-\d.]+)%/)?.[1])).toBeCloseTo(expected, 4)
     expect(screen.getByRole('progressbar').children).toHaveLength(barChildren)
@@ -762,7 +763,7 @@ describe('quota pace windows', () => {
     [43200, 'invalid'],
   ])('hides pace for invalid duration/reset %s %s', (duration, reset) => {
     renderCodex(duration, reset)
-    expect(screen.queryByRole('img', { name: /Even daily pace/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Even (daily )?pace/ })).not.toBeInTheDocument()
   })
 
   it('preserves both Claude weekly markers and their separators', () => {
@@ -777,6 +778,36 @@ describe('quota pace windows', () => {
     const bars = screen.getAllByRole('progressbar')
     expect(bars[1].children).toHaveLength(7)
     expect(bars[2].children).toHaveLength(7)
+  })
+
+  it("marks Claude's 5-hour window against its 300-minute length", () => {
+    vi.mocked(useProfileUsage).mockReturnValue({
+      data: makeUsage({
+        quota: {
+          primary: { utilization: 15, resetsAt: '2026-09-01T03:45:00Z' },
+          secondary: null,
+          scopedWeekly: [],
+        },
+      }),
+      isFetching: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useProfileUsage>)
+    renderWithQuery(<ProfileDetailUsageCard app="claude" profileId="pace" cliEnabled />)
+    const marker = screen.getByRole('img', { name: 'Even pace · 25%' })
+    expect(Number(marker.style.left.match(/calc\(([-\d.]+)%/)?.[1])).toBeCloseTo(25, 4)
+    expect(screen.getAllByRole('progressbar')[0].children).toHaveLength(1)
+  })
+})
+
+describe('paceMarkerLabel', () => {
+  it.each([
+    [300, 'Even pace'],
+    [1440, 'Even pace'],
+    [10080, 'Even daily pace'],
+    [43200, 'Even daily pace'],
+    [null, 'Even pace'],
+  ])("names a %s-minute window's marker %s", (minutes, expected) => {
+    expect(paceMarkerLabel(minutes)).toBe(expected)
   })
 })
 

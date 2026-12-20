@@ -543,6 +543,7 @@ export function Meters({ app, quota }: { app: AppId; quota: ProfileUsage['quota'
   return (
     <div className="flex flex-col gap-2">
       <Meter
+        paceWindowMins={300}
         label={usageCopy?.primaryLabel ?? '5-hour window'}
         shortLabel={usageCopy?.primaryShortLabel ?? '5h'}
         meterWindow={quota?.primary ?? null}
@@ -764,6 +765,10 @@ type MeterBarProps = {
    * marker entirely.
    */
   pacePercent: number | null
+  /**
+   * Pace marker's name, e.g. "Even daily pace".
+   */
+  paceLabel: string
 }
 
 /**
@@ -779,6 +784,7 @@ function MeterBar({
   barClass,
   showDailySegments,
   pacePercent,
+  paceLabel,
 }: MeterBarProps) {
   const remaining = display === 'remaining'
   return (
@@ -795,7 +801,7 @@ function MeterBar({
         <div className={`h-full rounded-full ${barClass}`} style={{ width: `${fillPercent}%` }} />
         {showDailySegments ? <DaySeparators /> : null}
       </div>
-      {pacePercent === null ? null : <PaceMarker percent={pacePercent} remaining={remaining} />}
+      {pacePercent === null ? null : <PaceMarker name={paceLabel} percent={pacePercent} remaining={remaining} />}
     </div>
   )
 }
@@ -875,6 +881,7 @@ function Meter({
         display={display}
         fillPercent={fillPercent}
         pacePercent={displayPacePercent(pacePercent, display)}
+        paceLabel={paceMarkerLabel(paceWindowMins)}
         percent={percent}
       />
       <MeterTrailing percent={percent} resetLabel={resetLabel} trailing={trailing} />
@@ -897,9 +904,21 @@ function DaySeparators() {
   )
 }
 
-function PaceMarker({ percent, remaining = false }: { percent: number; remaining?: boolean }) {
+/**
+ * Names the pace marker by its window: a pace spread over days reads as a
+ * daily one, while a window of a day or less (the 5-hour one) has no days
+ * to spread it over.
+ */
+export function paceMarkerLabel(durationMins: number | null | undefined): string {
+  if (durationMins != null && durationMins > 1440) {
+    return 'Even daily pace'
+  }
+  return 'Even pace'
+}
+
+function PaceMarker({ name, percent, remaining = false }: { name: string; percent: number; remaining?: boolean }) {
   const clamped = Math.min(100, Math.max(0, percent))
-  const label = `Even daily pace · ${Math.round(clamped)}%${remaining ? ' remaining' : ''}`
+  const label = `${name} · ${Math.round(clamped)}%${remaining ? ' remaining' : ''}`
   return (
     <PortalTooltip label={label}>
       <div
