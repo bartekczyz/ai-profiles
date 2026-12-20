@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { ProfileUsage } from '@/lib/types'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { appSpecs } from '@/lib/app-registry'
@@ -398,6 +398,25 @@ describe('ProfileDetailUsageCard', () => {
       fireEvent.focus(label)
       expect(screen.getByRole('tooltip').textContent?.trim()).toMatch(datetimePattern)
       fireEvent.blur(label)
+    }
+  })
+
+  it('counts the reset label down while the snapshot stays the same', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2099-06-15T12:00:00Z'))
+    try {
+      mockUsage({
+        primary: { utilization: 40, resetsAt: '2099-06-15T13:47:00Z' },
+        secondary: null,
+        scopedWeekly: [],
+      })
+      renderWithQuery(<ProfileDetailUsageCard app="claude" profileId="p1" cliEnabled={true} />)
+      expect(screen.getByText(/resets in 1h 47m/)).toBeInTheDocument()
+
+      act(() => vi.advanceTimersByTime(105 * 60 * 1000))
+      expect(screen.getByText(/resets in 2m/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
     }
   })
 
